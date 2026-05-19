@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>等距圆柱全景查看器</title>
+    <link rel="stylesheet" href="lib/pannellum/pannellum.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="app">
+        <!-- 上传区域 -->
+        <div id="upload-zone" class="upload-zone">
+            <div class="upload-content">
+                <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                <h2>上传全景图片</h2>
+                <p>支持点击选择或拖拽上传</p>
+                <p class="upload-hint">支持格式：JPG、PNG、WebP</p>
+                <input type="file" id="file-input" accept="image/*" hidden>
+                <button class="btn-primary" onclick="document.getElementById('file-input').click()">选择文件</button>
+            </div>
+        </div>
+
+        <!-- 查看器区域 -->
+        <div id="viewer-wrapper" class="viewer-wrapper hidden">
+            <!-- 顶部工具栏 -->
+            <div class="toolbar">
+                <div class="toolbar-left">
+                    <span class="toolbar-title">等距圆柱全景查看器</span>
+                    <span id="img-info" class="img-info"></span>
+                </div>
+                <div class="toolbar-right">
+                    <button id="btn-toggle-panel" class="toolbar-btn" title="显示/隐藏控制面板">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="3"/>
+                            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/>
+                        </svg>
+                    </button>
+                    <button id="btn-reload" class="toolbar-btn" title="重新上传">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                    </button>
+                    <button id="btn-fullscreen" class="toolbar-btn" title="全屏">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/>
+                        </svg>
+                    </button>
+                    <button id="btn-capture" class="toolbar-btn" title="生成方向截图">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                            <circle cx="8.5" cy="8.5" r="1.5"/>
+                            <polyline points="21 15 16 10 5 21"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 全景容器 -->
+            <div id="panorama-container" class="panorama-container"></div>
+
+            <!-- 控制面板 -->
+            <div id="control-panel" class="control-panel">
+                <div class="panel-header">
+                    <h3>参数设置</h3>
+                    <button id="btn-close-panel" class="panel-close">&times;</button>
+                </div>
+                <div class="panel-body">
+                    <div class="control-group">
+                        <label class="control-label">
+                            <span>水平视角 (haov)</span>
+                            <span id="val-haov" class="control-value">360°</span>
+                        </label>
+                        <input type="range" id="range-haov" min="30" max="360" value="360" step="1">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">
+                            <span>垂直视角 (vaov)</span>
+                            <span id="val-vaov" class="control-value">180°</span>
+                        </label>
+                        <input type="range" id="range-vaov" min="10" max="180" value="180" step="1">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">
+                            <span>垂直偏移 (vOffset)</span>
+                            <span id="val-voffset" class="control-value">0°</span>
+                        </label>
+                        <input type="range" id="range-voffset" min="-90" max="90" value="0" step="1">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">
+                            <span>最小缩放 (minHfov)</span>
+                            <span id="val-minhfov" class="control-value">30°</span>
+                        </label>
+                        <input type="range" id="range-minhfov" min="10" max="120" value="30" step="1">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">
+                            <span>最大缩放 (maxHfov)</span>
+                            <span id="val-maxhfov" class="control-value">120°</span>
+                        </label>
+                        <input type="range" id="range-maxhfov" min="30" max="180" value="120" step="1">
+                    </div>
+                    <div class="control-divider"></div>
+                    <div class="control-group checkbox-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="chk-auto-rotate">
+                            <span>自动旋转</span>
+                        </label>
+                    </div>
+                    <div class="control-group checkbox-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="chk-show-compass" checked>
+                            <span>显示罗盘</span>
+                        </label>
+                    </div>
+                    <div class="control-group checkbox-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="chk-show-zoom" checked>
+                            <span>显示缩放控件</span>
+                        </label>
+                    </div>
+                    <div class="control-group checkbox-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="chk-show-fullscreen" checked>
+                            <span>显示全屏控件</span>
+                        </label>
+                    </div>
+                    <div class="control-divider"></div>
+                    <div class="control-actions">
+                        <button id="btn-reset-view" class="btn-secondary">重置视角</button>
+                        <button id="btn-apply" class="btn-primary">应用设置</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 方向截图面板 -->
+            <div id="capture-panel" class="capture-panel collapsed">
+                <div class="panel-header">
+                    <h3>四个方向截图</h3>
+                    <button id="btn-close-capture" class="panel-close">&times;</button>
+                </div>
+                <div class="panel-body capture-body">
+                    <!-- 截图设置 -->
+                    <div class="capture-settings">
+                        <div class="capture-setting-row">
+                            <label class="capture-setting-label">宽高比</label>
+                            <div class="aspect-ratio-group">
+                                <button class="aspect-btn active" data-ratio="free" title="自由，宽高互不联动">自由</button>
+                                <button class="aspect-btn" data-ratio="1:1" title="1:1 正方形">1:1</button>
+                                <button class="aspect-btn" data-ratio="4:3" title="4:3 标准照片">4:3</button>
+                                <button class="aspect-btn" data-ratio="16:9" title="16:9 宽屏">16:9</button>
+                                <button class="aspect-btn" data-ratio="2:1" title="2:1 超宽">2:1</button>
+                                <button class="aspect-btn" data-ratio="3:2" title="3:2 相机照片">3:2</button>
+                            </div>
+                        </div>
+                        <div class="capture-setting-row">
+                            <label class="capture-setting-label">
+                                <span>缩放 / FOV</span>
+                                <span id="val-fov" class="control-value">90°</span>
+                            </label>
+                            <input type="range" id="range-fov" min="30" max="120" value="90" step="5">
+                            <div class="fov-hint">
+                                <span>放大（窄）</span>
+                                <span>缩小（广）</span>
+                            </div>
+                        </div>
+                        <div class="capture-setting-row">
+                            <label class="capture-setting-label">
+                                <span>垂直角度 / Pitch</span>
+                                <span id="val-pitch" class="control-value">0°</span>
+                            </label>
+                            <input type="range" id="range-pitch" min="-60" max="60" value="0" step="5">
+                            <div class="fov-hint">
+                                <span>向下看</span>
+                                <span>向上看</span>
+                            </div>
+                        </div>
+                        <div class="capture-setting-row">
+                            <label class="capture-setting-label">画布尺寸</label>
+                            <div class="size-input-group">
+                                <input type="number" id="input-width" class="size-input" value="320" min="64" max="2048" step="16">
+                                <span class="size-sep">×</span>
+                                <input type="number" id="input-height" class="size-input" value="320" min="64" max="2048" step="16">
+                                <span class="size-unit">px</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="capture-divider"></div>
+                    <!-- 截图网格 -->
+                    <div class="capture-grid">
+                        <div class="capture-item">
+                            <span class="capture-label">前 Front</span>
+                            <canvas id="canvas-front" class="capture-canvas"></canvas>
+                        </div>
+                        <div class="capture-item">
+                            <span class="capture-label">右 Right</span>
+                            <canvas id="canvas-right" class="capture-canvas"></canvas>
+                        </div>
+                        <div class="capture-item">
+                            <span class="capture-label">后 Back</span>
+                            <canvas id="canvas-back" class="capture-canvas"></canvas>
+                        </div>
+                        <div class="capture-item">
+                            <span class="capture-label">左 Left</span>
+                            <canvas id="canvas-left" class="capture-canvas"></canvas>
+                        </div>
+                    </div>
+                    <div class="capture-actions">
+                        <button id="btn-save-separate" class="btn-secondary btn-half" title="四个方向各自保存为独立图片">分开保存</button>
+                        <button id="btn-save-merge" class="btn-primary btn-half" title="四个方向合并为一张图片">合并保存</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 截图预览灯箱 -->
+            <div id="lightbox" class="lightbox hidden">
+                <div class="lightbox-overlay"></div>
+                <div class="lightbox-content">
+                    <button id="lightbox-close" class="lightbox-close" title="关闭">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="18" y1="6" x2="6" y2="18"/>
+                            <line x1="6" y1="6" x2="18" y2="18"/>
+                        </svg>
+                    </button>
+                    <button id="lightbox-prev" class="lightbox-nav lightbox-prev" title="上一个">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="15 18 9 12 15 6"/>
+                        </svg>
+                    </button>
+                    <div class="lightbox-img-wrap">
+                        <span id="lightbox-label" class="lightbox-label"></span>
+                        <img id="lightbox-img" class="lightbox-img" src="" alt="">
+                    </div>
+                    <button id="lightbox-next" class="lightbox-nav lightbox-next" title="下一个">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="9 18 15 12 9 6"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 提示信息 -->
+            <div id="toast" class="toast"></div>
+        </div>
+    </div>
+
+    <script src="lib/pannellum/pannellum.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
